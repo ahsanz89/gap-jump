@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '../state/AppState';
 import { Backdrop, Ground } from './Backdrop';
 import { IconButton } from './kit';
-import { CoinArt } from './Pip';
+import { NoteArt } from './Art';
 import { C, F } from './theme';
 
 /** The canyon, drifting gently, behind menu screens. */
@@ -27,16 +27,16 @@ export function MenuScene({ groundAt = 0.74, sunAt }: { groundAt?: number; sunAt
   );
 }
 
-export function CoinCount({ value }: { value: number }) {
+export function NoteCount({ value }: { value: number }) {
   return (
-    <View accessible accessibilityLabel={`${value} coins`} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, height: 48, paddingHorizontal: 14, borderRadius: 16, backgroundColor: C.paper }}>
-      <CoinArt size={24} />
+    <View accessible accessibilityLabel={`${value} notes`} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, height: 48, paddingHorizontal: 14, borderRadius: 16, backgroundColor: C.paper }}>
+      <NoteArt size={24} />
       <Text maxFontSizeMultiplier={1.3} style={{ fontFamily: F.bold, fontSize: 18, color: C.ink }}>{value.toLocaleString()}</Text>
     </View>
   );
 }
 
-/** Shared frame for Skins, Missions and Settings. */
+/** Shared frame for Songs, Skins, Missions and Settings. */
 export function Page({ title, right, children }: { title: string; right?: React.ReactNode; children: React.ReactNode }) {
   const insets = useSafeAreaInsets();
   const router = useRouter();

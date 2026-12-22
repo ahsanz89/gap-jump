@@ -3,62 +3,82 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, BackHandler, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn, FadeInDown, FadeOut, ZoomIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { WORLD } from '../engine/config';
-import { activeMissions, settleRun, type Mission, type RunResult } from '../engine/meta';
+import { SongPlayer } from '../audio/sounds';
+import { activeMissions, settleRun, songUnlocked, type Mission, type RunResult } from '../engine/meta';
+import { SONGS } from '../engine/songs';
 import type { GameEvent } from '../engine/types';
 import { EMPTY_HUD, GameView, type GameHandle, type Hud } from '../game/GameView';
 import { useApp } from '../state/AppState';
+import { Band, NoteArt, Stars } from '../ui/Art';
 import { Bar, Button, Card, IconButton } from '../ui/kit';
-import { CoinArt } from '../ui/Pip';
 import { C, F, text } from '../ui/theme';
 
-interface Outcome { run: RunResult; newBest: boolean; completed: Mission[]; best: number }
+interface Outcome { run: RunResult; finished: boolean; newBest: boolean; completed: Mission[]; best: number; unlocked: string[] }
 
 export default function Play() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { progress, getProgress, setProgress, calm, play, buzz } = useApp();
+  const { progress, settings, getProgress, setProgress, calm, play, buzz, setInSong } = useApp();
+  const index = songUnlocked(progress, settings.song) ? settings.song : 0;
+  const song = SONGS[index];
   const game = useRef<GameHandle>(null);
+  const music = useRef<SongPlayer | null>(null);
   const [hud, setHud] = useState<Hud>(EMPTY_HUD);
   const [note, setNote] = useState<{ id: number; text: string } | null>(null);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const [count, setCount] = useState(0);
   /** What this run has already paid out, in case it is revived. */
   const banked = useRef<RunResult | null>(null);
-  const earned = useRef<Mission[]>([]);
-  const phase = useRef(hud.phase);
+  const earned = useRef<{ completed: Mission[]; unlocked: string[] }>({ completed: [], unlocked: [] });
+  const last = useRef<Hud>(EMPTY_HUD);
+
+  useEffect(() => {
+    setInSong(true);
+    music.current = new SongPlayer(song.id, settings.music);
+    return () => { music.current?.remove(); music.current = null; setInSong(false); };
+  }, [song.id, settings.music, setInSong]);
 
   const say = useCallback((t: string) => setNote({ id: Date.now(), text: t }), []);
+  const finish = useCallback((h: Hud, finished: boolean) => {
+    music.current?.pause();
+    const run: RunResult = { score: h.score, pickups: h.pickups, closeCalls: h.closeCalls, notes: h.notes, bestClean: h.bestClean, stars: h.stars };
+    const result = settleRun(getProgress(), song.id, run, banked.current);
+    setProgress(result.progress); // saved before the results appear, so closing the app loses nothing
+    banked.current = run;
+    earned.current = { completed: [...earned.current.completed, ...result.completed], unlocked: [...earned.current.unlocked, ...result.unlocked] };
+    const done = { run, finished, newBest: result.newBest, best: result.progress.best[song.id] ?? 0, ...earned.current };
+    setTimeout(() => {
+      setOutcome(done);
+      if (finished || done.newBest || result.unlocked.length) { play('best'); buzz('success'); }
+    }, 650);
+  }, [getProgress, setProgress, song.id, play, buzz]);
+
   const onEvents = useCallback((events: GameEvent[], h: Hud) => {
-    phase.current = h.phase;
+    const before = last.current;
+    last.current = h;
     setHud(h);
+    music.current?.setBand(h.band);
+    if (before.phase === 'paused' && h.phase === 'playing') music.current?.resume(h.track);
+    if (before.phase === 'playing' && h.phase === 'paused') music.current?.pause();
     for (const e of events) {
       if (e === 'jump') play('jump');
-      else if (e === 'coin') { play('coin'); buzz('light'); }
-      else if (e === 'pass') play('pass');
-      else if (e === 'closeCall') { play('close'); buzz('light'); say('Close call!'); }
-      else if (e === 'shieldUp') { play('shield'); buzz('success'); say('Shield ready!'); }
-      else if (e === 'shieldBreak') { play('smash'); buzz('heavy'); say('Saved by the shield'); }
-      else if (e === 'died') {
-        play('crash');
-        buzz('heavy');
-        const run: RunResult = { score: h.score, coins: h.coins, closeCalls: h.closeCalls, walls: h.walls, bestStreak: h.bestStreak };
-        const result = settleRun(getProgress(), run, banked.current);
-        setProgress(result.progress); // saved before the results appear, so closing the app loses nothing
-        banked.current = run;
-        earned.current = [...earned.current, ...result.completed];
-        const done = { run, newBest: result.newBest, completed: earned.current, best: result.progress.best };
-        setTimeout(() => {
-          setOutcome(done);
-          if (done.newBest || result.completed.length) { play('best'); buzz('success'); }
-        }, 550);
-      }
+      else if (e === 'count') play('count');
+      else if (e === 'verse') music.current?.start(h.rate);
+      else if (e === 'note') music.current?.sync(h.track);
+      else if (e === 'pickup') buzz('light');
+      else if (e === 'closeCall') { play('close'); say('Close call!'); }
+      else if (e === 'bandUp') { play('shield'); buzz('success'); say('The band is back!'); }
+      else if (e === 'star') { play('best'); buzz('success'); say(`Star ${h.stars}!`); }
+      else if (e === 'verseEnd' && !events.includes('star') && h.phase === 'playing') say(`Verse ${h.verse + 1}`);
+      else if (e === 'bump') { play(h.band === 0 ? 'crash' : 'smash'); buzz('heavy'); music.current?.drop(); if (h.band > 0) say('Oops! Keep going'); }
+      else if (e === 'died') finish(h, false);
+      else if (e === 'done') finish(h, true);
     }
-  }, [play, buzz, say, getProgress, setProgress]);
+  }, [play, buzz, say, finish]);
 
   useEffect(() => {
     if (!note) return;
-    const t = setTimeout(() => setNote(null), 900);
+    const t = setTimeout(() => setNote(null), 1000);
     return () => clearTimeout(t);
   }, [note]);
 
@@ -82,7 +102,7 @@ export default function Play() {
   }, []);
   useFocusEffect(useCallback(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
-      if (phase.current !== 'playing') return false; // default: leave
+      if (last.current.phase !== 'playing') return false; // default: leave
       game.current?.pause();
       return true;
     });
@@ -91,7 +111,8 @@ export default function Play() {
 
   const restart = () => {
     banked.current = null;
-    earned.current = [];
+    earned.current = { completed: [], unlocked: [] };
+    music.current?.pause();
     setOutcome(null);
     setCount(0);
     setNote(null);
@@ -101,33 +122,38 @@ export default function Play() {
 
   return (
     <View style={{ flex: 1 }}>
-      <GameView ref={game} mode="endless" skin={progress.skin} calm={calm} onEvents={onEvents} />
+      <GameView ref={game} mode="song" song={index} easy={settings.easy} skin={progress.skin} calm={calm} onEvents={onEvents} />
 
       <View pointerEvents="box-none" style={[s.hud, { paddingTop: insets.top + 12 }]}>
-        <View pointerEvents="none" style={{ flexDirection: 'row', gap: 8, alignItems: 'center', height: 48 }}>
-          <View style={s.pill}><CoinArt size={20} /><Text allowFontScaling={false} style={s.pillText}>{hud.coins}</Text></View>
-          <View style={[s.pill, { gap: 5 }]} accessible accessibilityLabel={hud.shield ? 'Shield ready' : `Shield charge ${hud.charge} of ${WORLD.closeCallsForShield}`}>
-            {Array.from({ length: WORLD.closeCallsForShield }, (_, i) => (
-              <View key={i} style={[s.pip, (hud.shield || i < hud.charge) && { backgroundColor: hud.shield ? C.mint : C.coral }]} />
-            ))}
-            <Text allowFontScaling={false} style={s.pillSmall}>{hud.shield ? 'Shield on' : 'Shield'}</Text>
-          </View>
+        <View pointerEvents="none" style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+          <View style={[s.pill, { paddingHorizontal: 8 }]}><Band size={30} playing={hud.band} /></View>
+          <View style={s.pill}><NoteArt size={20} /><Text allowFontScaling={false} style={s.pillText}>{hud.pickups}</Text></View>
         </View>
         {hud.phase === 'playing' ? <IconButton icon="pause" label="Pause" onPress={() => game.current?.pause()} /> : null}
       </View>
 
       {!outcome && (
-        <View pointerEvents="none" style={[s.scoreBox, { top: insets.top + 66 }]}>
+        <View pointerEvents="none" style={[s.scoreBox, { top: insets.top + 70 }]}>
           <Text allowFontScaling={false} style={s.score}>{hud.score.toLocaleString()}</Text>
-          {hud.mult > 1 ? <Text allowFontScaling={false} style={s.mult}>×{hud.mult} streak</Text> : null}
+          {hud.mult > 1 ? <Text allowFontScaling={false} style={s.mult}>×{hud.mult}</Text> : null}
           {note ? <Animated.Text key={note.id} entering={ZoomIn.duration(140)} exiting={FadeOut.duration(160)} allowFontScaling={false} style={s.note}>{note.text}</Animated.Text> : null}
         </View>
       )}
 
-      {hud.phase === 'ready' && (
+      {count === 0 && !outcome && (
         <View pointerEvents="none" style={s.start}>
-          <Text maxFontSizeMultiplier={1.2} style={s.startTitle}>Tap to start</Text>
-          <Text maxFontSizeMultiplier={1.2} style={s.startBody}>Tap to hop. Hold to jump higher.</Text>
+          {hud.phase === 'ready' ? (
+            <>
+              <Text maxFontSizeMultiplier={1.2} style={s.startTitle}>Tap to start</Text>
+              <Text maxFontSizeMultiplier={1.2} style={s.startBody}>Tap to hop. Hold to jump higher.</Text>
+            </>
+          ) : (
+            <View style={{ width: '100%', maxWidth: 420, alignItems: 'center', gap: 10 }}>
+              <Text allowFontScaling={false} style={s.songName}>{song.name}</Text>
+              <View style={{ width: '100%' }}><Bar value={hud.progress} target={1} color={C.gold} track="#FFFFFF33" /></View>
+              <Stars earned={hud.stars} dim="#FFFFFF33" />
+            </View>
+          )}
         </View>
       )}
 
@@ -150,10 +176,13 @@ export default function Play() {
             <Card style={s.sheet}>
               <Results outcome={outcome} />
               <Button kind="primary" big label="Play again" onPress={restart} />
-              {hud.revives < 1 && (
+              {!outcome.finished && hud.revives < 1 && (
                 <Button kind="action" label="Keep going" detail="One second chance per run" onPress={() => { setOutcome(null); game.current?.revive(); setCount(3); }} />
               )}
-              <Button kind="soft" label="Home" onPress={home} />
+              <View style={{ flexDirection: 'row', gap: 12 }}>
+                <Button kind="soft" style={{ flex: 1 }} label="Songs" onPress={() => router.replace('/songs')} />
+                <Button kind="soft" style={{ flex: 1 }} label="Home" onPress={home} />
+              </View>
             </Card>
           </Animated.View>
         </Animated.View>
@@ -164,23 +193,25 @@ export default function Play() {
 
 function Results({ outcome }: { outcome: Outcome }) {
   const { progress } = useApp();
-  const { run, newBest, completed, best } = outcome;
+  const { run, finished, newBest, completed, best, unlocked } = outcome;
   const reward = completed.reduce((n, m) => n + m.reward, 0);
   const next = activeMissions(progress)[0];
   return (
-    <View style={{ gap: 12 }}>
+    <View style={{ gap: 10 }}>
       <View style={{ alignItems: 'center' }}>
-        <Text style={[text.strong, { color: newBest ? C.coralEdge : C.inkSoft }]}>{newBest ? 'New best!' : `Best ${best.toLocaleString()}`}</Text>
-        <Text accessibilityRole="header" maxFontSizeMultiplier={1.2} style={{ fontFamily: F.display, fontSize: 60, lineHeight: 72, color: C.ink }}>{run.score.toLocaleString()}</Text>
+        <Stars earned={run.stars} size={40} />
+        <Text accessibilityRole="header" maxFontSizeMultiplier={1.2} style={{ fontFamily: F.display, fontSize: 54, lineHeight: 66, color: C.ink }}>{run.score.toLocaleString()}</Text>
+        <Text style={[text.strong, { color: newBest ? C.coralEdge : C.inkSoft }]}>{finished ? 'You played the whole song!' : newBest ? 'New best!' : `Best ${best.toLocaleString()}`}</Text>
       </View>
       <View style={{ flexDirection: 'row', justifyContent: 'space-around' }}>
-        <Stat n={run.walls} label="walls" /><Stat n={run.closeCalls} label="close calls" /><Stat n={run.coins + reward} label="coins earned" />
+        <Stat n={run.notes} label="notes played" /><Stat n={run.closeCalls} label="close calls" /><Stat n={run.pickups + reward} label="notes earned" />
       </View>
-      {/* Up to two missions by name; more become one line so the buttons stay on small screens. */}
-      {(completed.length <= 2 ? completed : [{ id: 'all', label: `${completed.length} missions complete`, reward }]).map((m) => (
-        <View key={m.id} style={s.done}><Text style={[text.strong, { flex: 1 }]}>{m.label}</Text><Text style={text.strong}>+{m.reward}</Text><CoinArt size={18} /></View>
+      {unlocked.length > 0 && <View style={[s.done, { backgroundColor: '#FFE9A6' }]}><Text style={[text.strong, { flex: 1 }]}>New song{unlocked.length > 1 ? 's' : ''}: {unlocked.join(' and ')}</Text></View>}
+      {/* One mission by name; more become one line so the buttons stay on small screens. */}
+      {(completed.length <= 1 ? completed : [{ id: 'all', label: `${completed.length} missions complete`, reward }]).map((m) => (
+        <View key={m.id} style={s.done}><Text style={[text.strong, { flex: 1 }]}>{m.label}</Text><Text style={text.strong}>+{m.reward}</Text><NoteArt size={18} /></View>
       ))}
-      {next ? (
+      {next && completed.length + unlocked.length === 0 ? (
         <View style={{ gap: 6 }}>
           <Text style={[text.body, { fontSize: 14 }]}>Next: {next.label} ({progress.missions[next.id] ?? 0} of {next.target})</Text>
           <Bar value={progress.missions[next.id] ?? 0} target={next.target} />
@@ -198,20 +229,19 @@ const Stat = ({ n, label }: { n: number; label: string }) => (
 
 const s = StyleSheet.create({
   hud: { position: 'absolute', left: 0, right: 0, top: 0, paddingHorizontal: 16, flexDirection: 'row', justifyContent: 'space-between' },
-  pill: { flexDirection: 'row', alignItems: 'center', gap: 7, minHeight: 32, paddingHorizontal: 11, borderRadius: 12, backgroundColor: C.paper },
-  pillText: { fontFamily: F.bold, fontSize: 17, color: C.ink },
-  pillSmall: { fontFamily: F.bold, fontSize: 13, color: C.ink, marginLeft: 3 },
-  pip: { width: 11, height: 11, borderRadius: 4, backgroundColor: '#D9C3A5' },
+  pill: { flexDirection: 'row', alignItems: 'center', gap: 7, height: 48, paddingHorizontal: 13, borderRadius: 16, backgroundColor: C.paper },
+  pillText: { fontFamily: F.bold, fontSize: 18, color: C.ink },
   scoreBox: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
-  score: { fontFamily: F.display, fontSize: 56, lineHeight: 66, color: C.paper, textShadowColor: '#2A1033AA', textShadowOffset: { width: 0, height: 4 }, textShadowRadius: 1 },
-  mult: { fontFamily: F.bold, fontSize: 16, color: C.ink, backgroundColor: C.gold, paddingHorizontal: 12, paddingVertical: 3, borderRadius: 10, overflow: 'hidden' },
+  score: { fontFamily: F.display, fontSize: 52, lineHeight: 62, color: C.paper, textShadowColor: '#2A1033AA', textShadowOffset: { width: 0, height: 4 }, textShadowRadius: 1 },
+  mult: { fontFamily: F.bold, fontSize: 17, color: C.ink, backgroundColor: C.gold, paddingHorizontal: 14, paddingVertical: 3, borderRadius: 10, overflow: 'hidden' },
   note: { fontFamily: F.display, fontSize: 20, color: C.ink, backgroundColor: C.paper, paddingHorizontal: 14, paddingVertical: 5, borderRadius: 12, overflow: 'hidden', marginTop: 10 },
-  start: { position: 'absolute', left: 0, right: 0, top: '80%', alignItems: 'center', paddingHorizontal: 20 },
+  start: { position: 'absolute', left: 0, right: 0, top: '80%', alignItems: 'center', paddingHorizontal: 28 },
   startTitle: { fontFamily: F.display, fontSize: 28, color: C.paper },
   startBody: { fontFamily: F.body, fontSize: 17, color: C.paper, marginTop: 4, textAlign: 'center' },
+  songName: { fontFamily: F.bold, fontSize: 17, color: C.paper },
   count: { fontFamily: F.display, fontSize: 84, lineHeight: 98, color: C.paper },
   overlay: { ...StyleSheet.absoluteFill, backgroundColor: '#2A1033A6', alignItems: 'center', justifyContent: 'center', padding: 22 },
-  sheet: { width: '100%', maxWidth: 400, gap: 14 },
+  sheet: { width: '100%', maxWidth: 400, gap: 12 },
   center: { textAlign: 'center' },
   done: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#CDEFDF', borderRadius: 14, paddingHorizontal: 14, paddingVertical: 10 },
 });

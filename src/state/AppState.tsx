@@ -17,6 +17,8 @@ interface Value {
   play: (name: SoundName) => void;
   tapHaptic: () => void;
   buzz: (kind: 'light' | 'heavy' | 'success') => void;
+  /** Menu music gives way while a song is being played. */
+  setInSong: (v: boolean) => void;
 }
 const Context = createContext<Value | null>(null);
 
@@ -29,6 +31,7 @@ export function useApp(): Value {
 export function AppStateProvider({ children, onReady }: { children: React.ReactNode; onReady: () => void }) {
   const [progress, setP] = useState(DEFAULT_PROGRESS);
   const [settings, setS] = useState(DEFAULT_SETTINGS);
+  const [inSong, setInSong] = useState(false);
   const [ready, setReady] = useState(false);
   const latest = useRef(progress);
   const systemCalm = useReducedMotion();
@@ -36,7 +39,7 @@ export function AppStateProvider({ children, onReady }: { children: React.ReactN
   useEffect(() => {
     loadSounds();
     (async () => {
-      const [s, p] = await Promise.all([load(deviceKV, 'gj.settings', DEFAULT_SETTINGS), load(deviceKV, 'gj.progress', DEFAULT_PROGRESS)]);
+      const [s, p] = await Promise.all([load(deviceKV, 'hs.settings', DEFAULT_SETTINGS), load(deviceKV, 'hs.progress', DEFAULT_PROGRESS)]);
       latest.current = sanitizeProgress(p);
       setP(latest.current);
       setS(s);
@@ -48,13 +51,14 @@ export function AppStateProvider({ children, onReady }: { children: React.ReactN
 
   useEffect(() => {
     if (!ready) return;
-    setMusic(settings.music);
-    const sub = NativeAppState.addEventListener('change', (state) => setMusic(state === 'active' && settings.music));
+    const on = settings.music && !inSong;
+    setMusic(on);
+    const sub = NativeAppState.addEventListener('change', (state) => setMusic(state === 'active' && on));
     return () => sub.remove();
-  }, [ready, settings.music]);
+  }, [ready, settings.music, inSong]);
 
-  const setProgress = useCallback((p: Progress) => { latest.current = p; setP(p); save(deviceKV, 'gj.progress', p); }, []);
-  const setSettings = useCallback((v: Settings) => { setS(v); save(deviceKV, 'gj.settings', v); }, []);
+  const setProgress = useCallback((p: Progress) => { latest.current = p; setP(p); save(deviceKV, 'hs.progress', p); }, []);
+  const setSettings = useCallback((v: Settings) => { setS(v); save(deviceKV, 'hs.settings', v); }, []);
   const getProgress = useCallback(() => latest.current, []);
   const play = useCallback((name: SoundName) => { if (settings.sound) playSound(name); }, [settings.sound]);
   const buzz = useCallback((kind: 'light' | 'heavy' | 'success') => {
@@ -67,7 +71,7 @@ export function AppStateProvider({ children, onReady }: { children: React.ReactN
   const tapHaptic = useCallback(() => buzz('light'), [buzz]);
 
   const value = useMemo(
-    () => ({ progress, settings, calm: settings.reduceEffects || systemCalm, getProgress, setProgress, setSettings, play, tapHaptic, buzz }),
+    () => ({ progress, settings, calm: settings.reduceEffects || systemCalm, getProgress, setProgress, setSettings, play, tapHaptic, buzz, setInSong }),
     [progress, settings, systemCalm, getProgress, setProgress, setSettings, play, tapHaptic, buzz],
   );
   return ready ? <Context.Provider value={value}>{children}</Context.Provider> : null;

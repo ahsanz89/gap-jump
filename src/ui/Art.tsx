@@ -1,9 +1,10 @@
 import React from 'react';
+import { View } from 'react-native';
 import Svg, { Circle, Ellipse, Path, Rect } from 'react-native-svg';
 import { SKINS } from '../engine/meta';
 
 /** The hopper. Drawn on a 100-unit square, with room above for each skin's topper. */
-export const Pip = React.memo(function Pip({ size, skin }: { size: number; skin: number }) {
+export const Bop = React.memo(function Bop({ size, skin }: { size: number; skin: number }) {
   const { body, shade } = SKINS[skin] ?? SKINS[0];
   return (
     <Svg width={size} height={size * 1.4} viewBox="0 -40 100 140">
@@ -34,12 +35,44 @@ function Topper({ skin, shade }: { skin: number; shade: string }) {
   }
 }
 
-export const CoinArt = React.memo(function CoinArt({ size }: { size: number }) {
+/** The currency: a gold note. */
+export const NoteArt = React.memo(function NoteArt({ size }: { size: number }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 40 40">
       <Circle cx={20} cy={20} r={20} fill="#D98E12" />
       <Circle cx={20} cy={18.5} r={17.5} fill="#FFD23F" />
-      <Path d="M20 9 L23 16 L30 18.5 L23 21 L20 28 L17 21 L10 18.5 L17 16 Z" fill="#FFF7E8" />
+      <Path d="M17 26 V10 L28 7.5 V13 L20.5 14.7 V26" fill="#2A1033" />
+      <Ellipse cx={16} cy={26} rx={5} ry={3.8} fill="#2A1033" />
     </Svg>
   );
 });
+
+export function Stars({ earned, size = 22, dim = '#D9C3A5' }: { earned: number; size?: number; dim?: string }) {
+  return (
+    <Svg width={size * 3.3} height={size} viewBox="0 0 79 24" accessible accessibilityLabel={`${earned} of 3 stars`}>
+      {[0, 1, 2].map((i) => (
+        <Path key={i} transform={`translate(${i * 27.5} 0)`} d="M12 1.5 L15.3 8.6 L23 9.5 L17.3 14.8 L18.8 22.5 L12 18.7 L5.2 22.5 L6.7 14.8 L1 9.5 L8.7 8.6 Z"
+          fill={i < earned ? '#FFD23F' : dim} stroke={i < earned ? '#D98E12' : dim} strokeWidth={1.6} strokeLinejoin="round" />
+      ))}
+    </Svg>
+  );
+}
+
+const MUSICIANS = [
+  { name: 'bells', color: '#FFD23F', art: 'M8 26 H32 L29 12 H11 Z M20 12 V7 M14 31 H26' },
+  { name: 'bass', color: '#55C7F0', art: 'M27 6 L20 17 M20 17 Q10 15 10 24 Q10 33 19 33 Q28 33 26 23 Q24 18 20 17' },
+  { name: 'drums', color: '#FF6B4A', art: 'M9 16 V29 Q20 35 31 29 V16 M9 16 Q20 22 31 16 Q20 10 9 16 M13 6 L19 14 M29 7 L22 14' },
+];
+/** Lives, shown as the band. A musician who has stopped playing is greyed out and lower. */
+export function Band({ size, playing }: { size: number; playing: number }) {
+  return (
+    <View style={{ flexDirection: 'row', gap: 4 }} accessible accessibilityLabel={`${playing} of 3 musicians playing`}>
+      {MUSICIANS.map((m, i) => (
+        <Svg key={m.name} width={size} height={size} viewBox="0 0 40 40" style={{ transform: [{ translateY: i < playing ? 0 : 3 }] }}>
+          <Circle cx={20} cy={20} r={20} fill={i < playing ? m.color : '#D9C3A5'} />
+          <Path d={m.art} stroke={i < playing ? '#2A1033' : '#A98F72'} strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+        </Svg>
+      ))}
+    </View>
+  );
+}

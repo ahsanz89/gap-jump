@@ -39,7 +39,6 @@ def mix(*parts):
 
 write('tap', tone(520, .07, 'sin', 40, to=380))
 write('jump', tone(260, .16, 'tri', 12, to=620))
-write('coin', mix((0, tone(988, .09, 'tri', 14), .8), (.06, tone(1319, .28, 'tri', 12), 1)))
 write('pass', tone(440, .1, 'sin', 26, to=520))
 write('close', mix((0, noise(.22, 14, .5), .5), (0, tone(700, .2, 'tri', 10, to=1250), .8)))
 write('shield', mix(*[(i * .07, tone(f, .4, 'tri', 7), .7) for i, f in enumerate((523, 659, 784, 1047))]))

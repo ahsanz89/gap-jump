@@ -12,33 +12,36 @@ export interface Wall {
   /** Vertical drift of the opening (0 = still). */
   drift: number;
   driftPhase: number;
+  /** Pitch of the note this wall plays. */
+  midi: number;
+  verse: number;
+  /** Height of the note bubble, or -1 when there is none. */
+  noteY: number;
+  taken: boolean;
   /** Smallest distance to an edge while the player was inside. */
   closest: number;
   passed: boolean;
-  /** Smashed by a shield; no longer collides. */
+  /** Bumped: it falls away and its note is lost. */
   broken: boolean;
 }
 
-export interface Coin {
-  id: number;
-  slot: number;
-  x: number;
-  y: number;
-  taken: boolean;
-}
-
 export type GameEvent =
-  | 'jump' | 'land' | 'coin' | 'pass' | 'closeCall' | 'shieldUp' | 'shieldBreak' | 'streakLost' | 'bump' | 'died' | 'done';
+  | 'jump' | 'land' | 'spawn' | 'count' | 'verse' | 'note' | 'pickup' | 'closeCall' | 'bump' | 'bandUp' | 'star' | 'verseEnd' | 'died' | 'done';
 
 export interface GameState {
   phase: Phase;
-  mode: 'endless' | 'tutorial';
+  mode: 'song' | 'tutorial';
+  song: number;
+  easy: boolean;
   time: number;
   /** Unsimulated remainder of the last frame. */
   carry: number;
+  verse: number;
   speed: number;
   viewWidth: number;
   distance: number;
+  /** Beat slots (one per wall position) the player has reached. */
+  slot: number;
   y: number;
   vy: number;
   onGround: boolean;
@@ -47,21 +50,22 @@ export interface GameState {
   sinceGround: number;
   sincePress: number;
   walls: Wall[];
-  coins: Coin[];
   score: number;
-  coinCount: number;
-  streak: number;
-  bestStreak: number;
+  /** Note bubbles collected; also the currency for skins. */
+  pickups: number;
+  /** Musicians still playing. They are the player's lives. */
+  band: number;
+  clean: number;
+  bestClean: number;
+  notesPlayed: number;
+  verseClean: number;
+  stars: number;
   closeCalls: number;
-  charge: number;
-  shield: boolean;
   invulnerable: number;
   wallsPassed: number;
   revivesUsed: number;
-  nextId: number;
   spawned: number;
-  /** x where the next wall goes. */
-  spawnX: number;
-  pattern: number[];
+  /** Next beat slot to build. */
+  nextSlot: number;
   rng: number;
 }

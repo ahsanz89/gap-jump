@@ -62,11 +62,11 @@ export function IconButton({ icon, label, onPress }: { icon: IconName; label: st
 
 export const Card = ({ children, style }: { children: React.ReactNode; style?: StyleProp<ViewStyle> }) => <View style={[s.card, style]}>{children}</View>;
 
-export function Bar({ value, target }: { value: number; target: number }) {
+export function Bar({ value, target, color, track }: { value: number; target: number; color?: string; track?: string }) {
   const done = value >= target;
   return (
-    <View style={s.track}>
-      <View style={{ width: `${Math.min(100, (value / target) * 100)}%`, height: '100%', borderRadius: 5, backgroundColor: done ? C.mint : C.coral }} />
+    <View style={[s.track, track ? { backgroundColor: track } : null]}>
+      <View style={{ width: `${Math.min(100, (value / target) * 100)}%`, height: '100%', borderRadius: 5, backgroundColor: color ?? (done ? C.mint : C.coral) }} />
     </View>
   );
 }

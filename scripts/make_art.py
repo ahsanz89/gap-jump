@@ -24,10 +24,19 @@ def scene(w, h, body='', mesa=1.0, ground=.86):
     return f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}">{SKY}<rect width="{w}" height="{h}" fill="url(#g)"/><circle cx="{w*.76}" cy="{h*.3}" r="{h*.17}" fill="#FFF3CF"/>{ridge(far,"#F58A66",mesa,-h*.09)}{ridge(near,"#CF4E5C",mesa,h*.02)}{body}<rect y="{g}" width="{w}" height="{h}" fill="#6A2549"/><rect y="{g}" width="{w}" height="{h*.018}" fill="#FFE9C7"/></svg>'
 def pip(x, y, s, rot=-9, art=PIP): return f'<g transform="translate({x} {y}) rotate({rot} {50*s} {50*s}) scale({s})">{art}</g>'
 clear = lambda body: f'<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">{body}</svg>'
-icon = scene(1024, 1024, pillar(640, 230, -10, 250, 'bottom') + pillar(640, 230, 770, 1024, 'top') + pip(250, 300, 4.7), 2.2)
-text = f'<style>@font-face{{font-family:B;src:url(data:font/ttf;base64,{FONT})}}text{{font-family:B}}</style>'
-feature = scene(1024, 500, pillar(800, 84, -10, 150, 'bottom') + pillar(800, 84, 330, 500, 'top') + pip(600, 175, 1.35)
-    + text + '<text x="70" y="215" font-size="118" fill="#2A1033">GAP</text><text x="70" y="329" font-size="118" fill="#B8391F">JUMP</text><text x="70" y="325" font-size="118" fill="#FFF7E8">JUMP</text>', 1.15)
+def note(x, y, r, color, letter):
+    return f'<circle cx="{x}" cy="{y}" r="{r}" fill="#FFF7E8"/><circle cx="{x}" cy="{y}" r="{r*.84}" fill="{color}"/><text x="{x}" y="{y+r*.36}" font-size="{r}" text-anchor="middle" fill="#2A1033">{letter}</text>'
+def stave(w, top, gap, t): return ''.join(f'<rect x="0" y="{top+i*gap}" width="{w}" height="{t}" fill="#FFF7E8" opacity=".6"/>' for i in range(5))
+font = f'<style>@font-face{{font-family:B;src:url(data:font/ttf;base64,{FONT})}}text{{font-family:B}}</style>'
+def gate(x, w, a, b, h, color):
+    r = lambda y: f'<rect x="{x-w*.12}" y="{y}" width="{w*1.24}" height="{w*.26}" rx="{w*.1}" fill="#FFF7E8"/><rect x="{x-w*.07}" y="{y+w*.05}" width="{w*1.14}" height="{w*.16}" rx="{w*.06}" fill="{color}"/>'
+    p = lambda y, k: f'<rect x="{x}" y="{y}" width="{w}" height="{k}" fill="#3E1539"/><rect x="{x}" y="{y}" width="{w*.24}" height="{k}" fill="#fff" opacity=".1"/>'
+    return p(-10, a + 10) + p(b, h - b) + r(a - w * .26) + r(b)
+icon = scene(1024, 1024, stave(1024, 330, 92, 12) + gate(700, 210, 215, 800, 1024, '#35C3C1') + font + note(805, 505, 118, '#35C3C1', 'G') + pip(130, 330, 4.9), 2.2)
+title = ''.join(f'<text x="{58+x}" y="{276-r}" font-size="112" fill="{c}" transform="translate(0 {d})">{l}</text>' for d, c in ((7, '#2A1033'), (0, '#FFF7E8'))
+    for l, x, r in zip('HOPSONG', (0, 92, 180, 262, 336, 424, 514), (0, 18, 38, 56, 38, 18, 0)))
+feature = scene(1024, 500, stave(1024, 150, 36, 4) + gate(850, 74, 110, 344, 500, '#35C3C1') + font + note(887, 226, 40, '#35C3C1', 'G') + pip(690, 205, 1.25)
+    + title + '<text x="62" y="372" font-size="30" fill="#FFF7E8">Jump the gaps. Play the song.</text>', 1.15)
 JOBS = [
     ('assets/icon.png', icon, 1024, 1024, False), ('design/store/play-store-icon-512.png', icon, 512, 512, False),
     ('assets/adaptive-icon-background.png', scene(1024, 1024, '', 2.2, .74), 1024, 1024, False),

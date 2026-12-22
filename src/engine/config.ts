@@ -8,21 +8,30 @@ export const WORLD = {
   cutVelocity: 330,
   coyoteTime: 0.06,
   jumpBuffer: 0.12,
-  startSpeed: 205,
-  maxSpeed: 400,
-  speedPerSecond: 3.4,
   wallWidth: 32,
+  /** Distance between walls. Constant, so the beat is something you can see. */
+  spacing: 290,
+  /** Seconds between walls at normal speed. Must match beat × beatsPerWall in every song. */
+  interval: 1.2,
+  /** Empty beats before each verse: a count-in, and a breather. */
+  restSlots: 2,
   startGap: 136,
-  minGap: 92,
+  minGap: 100,
+  easyGapBonus: 24,
   minRaisedGapY: 22,
-  maxGapY: 92,
+  maxGapY: 86,
   hitboxForgiveness: 3,
   closeCallMargin: 8,
-  coinSize: 18,
-  closeCallsForShield: 4,
+  noteSize: 26,
   invulnerableTime: 1.1,
-  streakPerMultiplier: 3,
+  fullBand: 3,
+  /** Clean notes in a row that bring a musician back. */
+  notesPerMusician: 8,
+  notesPerMultiplier: 6,
   maxMultiplier: 5,
+  /** Share of a verse that must be played cleanly to earn its star. */
+  starShare: 0.8,
+  maxStars: 3,
 };
 
 /** The simulation always advances in fixed steps, so a seed plus inputs replays identically. */
@@ -35,23 +44,24 @@ export const JUMP_AIRTIME = (2 * WORLD.jumpVelocity) / -WORLD.gravity;
 export const HOLDS = [0, 0.05, 0.1, 0.15, 0.2];
 
 export const WALL_SLOTS = 6;
-export const COIN_SLOTS = 6;
 
-/** 0 at the start of a run, 1 at top speed. */
-export function difficulty(speed: number): number {
+/** How fast each verse is played. The last value repeats. Easy never speeds up. */
+const RATES = [1, 1.08, 1.15, 1.22];
+export function verseRate(verse: number, easy: boolean): number {
   'worklet';
-  const d = (speed - WORLD.startSpeed) / (WORLD.maxSpeed - WORLD.startSpeed);
-  return Math.max(0, Math.min(1, d));
+  return easy ? 0.95 : RATES[Math.min(verse, RATES.length - 1)];
 }
-
-/** Guaranteed size of the "press now" window, in seconds: 0.24s early, never under 0.15s. */
-export function requiredWindow(speed: number): number {
+export function speedFor(rate: number): number {
   'worklet';
-  return 0.24 - 0.09 * difficulty(speed);
+  return (WORLD.spacing / WORLD.interval) * rate;
 }
-
-/** Time between walls. Always leaves room to land from a full jump and react. */
-export function wallInterval(speed: number): number {
+/** 0 in the first verse, 1 from the fourth. */
+export function difficulty(verse: number, easy: boolean): number {
   'worklet';
-  return 1.5 - 0.35 * difficulty(speed);
+  return easy ? 0 : Math.min(1, verse / 3);
+}
+/** Guaranteed size of the "press now" window, in seconds. */
+export function requiredWindow(verse: number, easy: boolean): number {
+  'worklet';
+  return 0.24 - 0.07 * difficulty(verse, easy);
 }

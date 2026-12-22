@@ -7,7 +7,8 @@ import { TUTORIAL_WALLS } from '../engine/game';
 import type { GameEvent } from '../engine/types';
 import { EMPTY_HUD, GameView, type GameHandle, type Hud } from '../game/GameView';
 import { useApp } from '../state/AppState';
-import { Button, Card } from '../ui/kit';
+import { Band } from '../ui/Art';
+import { Button, Card, Toggle } from '../ui/kit';
 import { C, text } from '../ui/theme';
 
 /** Learn by doing: five real walls that cannot end the run. */
@@ -22,7 +23,7 @@ const LESSONS = [
 export default function Tutorial() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { progress, getProgress, setProgress, calm, play, buzz } = useApp();
+  const { progress, settings, setSettings, getProgress, setProgress, calm, play, buzz } = useApp();
   const game = useRef<GameHandle>(null);
   const [hud, setHud] = useState<Hud>(EMPTY_HUD);
   const [missed, setMissed] = useState(false);
@@ -31,8 +32,8 @@ export default function Tutorial() {
     setHud(h);
     for (const e of events) {
       if (e === 'jump') play('jump');
-      if (e === 'coin') play('coin');
-      if (e === 'pass') { setMissed(false); play('pass'); buzz('light'); }
+      if (e === 'pickup') buzz('light');
+      if (e === 'note') { setMissed(false); play('shield'); }
       if (e === 'bump') { setMissed(true); play('smash'); buzz('heavy'); }
       if (e === 'done') { play('best'); buzz('success'); }
     }
@@ -52,9 +53,9 @@ export default function Tutorial() {
       {hud.phase !== 'done' ? (
         <Animated.View key={`${hud.walls}${missed}`} entering={calm ? undefined : FadeInUp.duration(200)} pointerEvents="none" style={[s.tipBox, { top: insets.top + 92 }]} accessibilityLiveRegion="polite">
           <View style={s.tip}>
-          <Text maxFontSizeMultiplier={1.3} style={[text.title, { fontSize: 24, textAlign: 'center' }]}>{hud.phase === 'ready' ? 'Meet Pip' : lesson.title}</Text>
+          <Text maxFontSizeMultiplier={1.3} style={[text.title, { fontSize: 24, textAlign: 'center' }]}>{hud.phase === 'ready' ? 'Meet Bop' : lesson.title}</Text>
           <Text maxFontSizeMultiplier={1.3} style={[text.body, { textAlign: 'center' }]}>
-            {hud.phase === 'ready' ? 'Pip runs on its own. You do the jumping. Tap anywhere to begin.' : missed ? `Almost! Here it comes again. ${lesson.body}` : lesson.body}
+            {hud.phase === 'ready' ? 'Bop runs on its own. You do the jumping. Tap anywhere to begin.' : missed ? `Almost! Here it comes again. ${lesson.body}` : lesson.body}
           </Text>
           </View>
         </Animated.View>
@@ -62,9 +63,12 @@ export default function Tutorial() {
         <Animated.View entering={FadeIn.duration(200)} style={s.overlay}>
           <Card style={{ width: '100%', maxWidth: 400, gap: 14 }}>
             <Text accessibilityRole="header" style={[text.title, { textAlign: 'center' }]}>You&apos;ve got it</Text>
-            <Text style={text.body}>Two tips for big scores:</Text>
-            <Text style={text.body}><Text style={text.strong}>Don&apos;t miss a coin.</Text> Coins in a row multiply your score, up to ×5.</Text>
-            <Text style={text.body}><Text style={text.strong}>Cut it close.</Text> Four close calls charge a shield that saves you once.</Text>
+            <Text style={text.body}><Text style={text.strong}>Every gap is a note.</Text> High note, high gap. Clear them all and you play the song.</Text>
+            <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
+              <Band size={30} playing={2} />
+              <Text style={[text.body, { flex: 1 }]}><Text style={text.strong}>Three musicians play along.</Text> A bump loses one. Eight clean notes win one back.</Text>
+            </View>
+            <Toggle label="Easy mode" detail="Bigger gaps, and a bump never ends the song" value={settings.easy} onChange={(easy) => setSettings({ ...settings, easy })} />
             <Button big kind="primary" label="Play" onPress={go} />
           </Card>
         </Animated.View>

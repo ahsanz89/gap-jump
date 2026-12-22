@@ -4,7 +4,7 @@ import { MISSIONS, activeMissions } from '../engine/meta';
 import { useApp } from '../state/AppState';
 import { Bar, Card, Icon } from '../ui/kit';
 import { Page } from '../ui/Page';
-import { CoinArt } from '../ui/Pip';
+import { NoteArt } from '../ui/Art';
 import { C, text } from '../ui/theme';
 
 export default function Missions() {
@@ -18,7 +18,7 @@ export default function Missions() {
         return (
           <Card key={m.id} style={{ gap: 10 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-              <Text style={[text.strong, { flex: 1 }]}>{m.label}</Text><Text style={text.strong}>{m.reward}</Text><CoinArt size={20} />
+              <Text style={[text.strong, { flex: 1 }]}>{m.label}</Text><Text style={text.strong}>{m.reward}</Text><NoteArt size={20} />
             </View>
             <Bar value={v} target={m.target} />
             <Text style={[text.body, { fontSize: 14 }]}>Best run: {v.toLocaleString()} of {m.target.toLocaleString()}</Text>
