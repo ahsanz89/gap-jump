@@ -7,7 +7,7 @@
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "ios": {
-      "bundleIdentifier": "com.gapjump.game",
+      "bundleIdentifier": "com.hopsong.game",
       "supportsTablet": true
     },
     "android": {
@@ -18,7 +18,7 @@
         "backgroundColor": "#FFB37A"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.gapjump.game",
+      "package": "com.hopsong.game",
       "versionCode": 1,
       "permissions": [
         "android.permission.VIBRATE"

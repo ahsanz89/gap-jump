@@ -16,7 +16,7 @@ Checked against Google's pages on 22 December 2026. Check again before submittin
 
 **Data safety draft:** no data collected, no data shared. The app makes no network requests. Scores are saved only in app storage (Android's own backup may copy them to the player's Google account).
 
-**Name:** our searches found no game called Hopsong; that is not a trademark check. The application ID is still `com.gapjump.game` and can never change after the first upload, so decide on it before then.
+**Name:** our searches found no game called Hopsong; that is not a trademark check. The application ID is still `com.hopsong.game` and can never change after the first upload, so decide on it before then.
 
 ## Store listing draft
 - **Title:** Hopsong: Jump the Tune
