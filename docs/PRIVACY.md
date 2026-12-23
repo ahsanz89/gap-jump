@@ -1,6 +1,6 @@
-# Privacy policy (draft: needs the owner's review)
+# Privacy policy
 
-*Effective date: [DATE]. Developer: [NAME]. Contact: [EMAIL].*
+Published at https://ahsanz89.github.io/games-legal/hopsong.html, which is the version that counts. Change that page first, then this copy.
 
 Hopsong is made for all ages, including children. It does not collect, send or share personal data. It has no accounts, ads or analytics.
 

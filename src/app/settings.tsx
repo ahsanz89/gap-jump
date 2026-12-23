@@ -2,6 +2,7 @@ import Constants from 'expo-constants';
 import { useRouter } from 'expo-router';
 import React from 'react';
 import { Text } from 'react-native';
+import { openPrivacyPolicy } from '../privacy';
 import { useApp } from '../state/AppState';
 import { Button, Card, Toggle } from '../ui/kit';
 import { Page } from '../ui/Page';
@@ -21,6 +22,7 @@ export default function Settings() {
         <Toggle label="Fewer effects" detail="No screen shake, sparks or drifting hills" value={settings.reduceEffects} onChange={set('reduceEffects')} />
       </Card>
       <Button label="Replay the tutorial" onPress={() => router.push('/tutorial')} />
+      <Button label="Privacy policy" onPress={openPrivacyPolicy} />
       <Card><Text style={text.body}>Hopsong {Constants.expoConfig?.version}. Plays offline. No ads, no account, and nothing is sent to us. Every tune is a traditional or classical melody.</Text></Card>
     </Page>
   );

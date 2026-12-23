@@ -8,7 +8,7 @@ Checked against Google's pages on 22 December 2026. Check again before submittin
 | Signed AAB | Production build, after the playtest |
 | Icon 512×512, feature graphic 1024×500, screenshots ([source](https://support.google.com/googleplay/android-developer/answer/9866151)) | In `design/store`. Screenshots come from the real game code running in a browser; retake them on a phone |
 | Families policy, because children are part of the audience ([source](https://support.google.com/googleplay/android-developer/answer/9893335)) | No ads, analytics or identifiers today. Any future ads must come from a Families self-certified SDK and must not be personalised |
-| Privacy policy URL | Draft in `docs/PRIVACY.md`; needs a contact address and hosting |
+| Privacy policy URL | https://ahsanz89.github.io/games-legal/hopsong.html (also linked in Settings) |
 | Data safety | Draft below |
 | Content rating, target age groups, ads declaration | Owner confirms in Play Console |
 | Closed test: 12 testers for 14 days in a row, only for personal accounts created after 13 Nov 2023 ([source](https://support.google.com/googleplay/android-developer/answer/14151465)) | Depends on the account |
